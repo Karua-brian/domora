@@ -11,6 +11,10 @@ public sealed class LeaseConfiguration : IEntityTypeConfiguration<Lease>
     {
         builder.HasKey(x => x.Id);
 
+        builder.Property(x => x.OrganizationId).IsRequired();
+        builder.HasAlternateKey(x => new { x.OrganizationId, x.Id });
+        builder.Navigation(x => x.Tenants).UsePropertyAccessMode(PropertyAccessMode.Field);
+
         builder
             .Property(x => x.UnitId)
             .IsRequired();

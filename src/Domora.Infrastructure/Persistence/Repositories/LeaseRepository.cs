@@ -29,6 +29,7 @@ public sealed class LeaseRepository : ILeaseRepository
         CancellationToken cancellationToken)
     {
         return await _dbContext.Leases
+            .Include(l => l.Tenants)
             .SingleOrDefaultAsync(
                 l => l.Id == id,
                 cancellationToken
@@ -48,6 +49,10 @@ public sealed class LeaseRepository : ILeaseRepository
             select lease
         ).SingleOrDefaultAsync(cancellationToken);
     }
+
+    public Task<Lease?> GetByIdWithTenantsForOrganizationAsync(Guid id, Guid organizationId, CancellationToken cancellationToken = default) =>
+        _dbContext.Leases.Include(x => x.Tenants)
+            .SingleOrDefaultAsync(x => x.Id == id && x.OrganizationId == organizationId, cancellationToken);
 
     public async Task<IReadOnlyCollection<Lease>> GetActiveLeasesAsync(
         CancellationToken cancellationToken

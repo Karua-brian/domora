@@ -145,6 +145,12 @@ public sealed class EndLeaseIntegrationTests
             CancellationToken cancellationToken = default
         ) => _inner.GetByIdForOrganizationAsync(id, organizationId, cancellationToken);
 
+        public Task<Lease?> GetByIdWithTenantsForOrganizationAsync(
+            Guid id,
+            Guid organizationId,
+            CancellationToken cancellationToken = default
+        ) => _inner.GetByIdWithTenantsForOrganizationAsync(id, organizationId, cancellationToken);
+
         public Task<IReadOnlyCollection<Lease>> GetActiveLeasesAsync(
             CancellationToken cancellationToken = default
         ) 

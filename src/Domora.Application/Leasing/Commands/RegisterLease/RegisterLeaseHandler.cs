@@ -4,6 +4,8 @@ using Domora.Domain.Common.Exceptions;
 using Domora.Domain.Leasing;
 using Domora.Domain.Leasing.Enums;
 using Domora.Domain.Units;
+using Domora.Domain.Tenants;
+using Domora.Application.Common.Context;
 
 namespace Domora.Application.Leasing.Commands.RegisterLease;
 
@@ -14,17 +16,23 @@ public sealed class RegisterLeaseHandler
     private readonly IUnitRepository _unitRepository;
 
     private readonly IUnitOfWork _unitOfWork;
+    private readonly ITenantRepository? _tenantRepository;
+    private readonly IOrganizationContext? _organizationContext;
 
 
     public RegisterLeaseHandler(
         ILeaseRepository leaseRepository,
         IUnitRepository unitRepository,
-        IUnitOfWork unitOfWork
+        IUnitOfWork unitOfWork,
+        ITenantRepository? tenantRepository = null,
+        IOrganizationContext? organizationContext = null
         )
     {
         _leaseRepository = leaseRepository;
         _unitRepository = unitRepository;
         _unitOfWork = unitOfWork;
+        _tenantRepository = tenantRepository;
+        _organizationContext = organizationContext;
     }
 
     public async Task<RegisterLeaseResponse> Handle(
@@ -59,11 +67,28 @@ public sealed class RegisterLeaseHandler
 
         unit.Occupy(); 
 
-        var lease = Lease.Register(
-            unit.Id,
-            command.TenantId,
-            command.MonthlyRent
-        );
+        Lease lease;
+        if (_tenantRepository is not null && _organizationContext is not null)
+        {
+            var organizationId = _organizationContext.OrganizationId;
+            if (command.IsLegacySingleTenantRequest && command.TenantIds.Count == 1 && command.TenantIds[0] != Guid.Empty)
+            {
+                var legacyTenant = await _tenantRepository.GetByIdAsync(organizationId, command.TenantIds[0], cancellationToken);
+                if (legacyTenant is null)
+                    await _tenantRepository.AddAsync(Tenant.RestoreLegacy(command.TenantIds[0], organizationId), cancellationToken);
+                else if (legacyTenant.ArchivedAtUtc is not null)
+                    throw new NotFoundException("Tenant is not available for a new lease.");
+            }
+            else if (!await _tenantRepository.AllExistAsync(organizationId, command.TenantIds, cancellationToken))
+            {
+                throw new NotFoundException("One or more tenants were not found in this organization.");
+            }
+            lease = Lease.Register(organizationId, unit.Id, command.TenantIds, command.PrimaryBillingContactId, command.MonthlyRent);
+        }
+        else
+        {
+            lease = Lease.Register(unit.Id, command.PrimaryBillingContactId, command.MonthlyRent);
+        }
         await _leaseRepository.AddAsync(
             lease, 
             cancellationToken
@@ -91,7 +116,8 @@ public sealed class RegisterLeaseHandler
         return new RegisterLeaseResponse(
             lease.Id,
             lease.UnitId,
-            lease.TenantId,
+            command.PrimaryBillingContactId,
+            command.TenantIds.ToArray(),
             lease.StartDate,
             lease.MonthlyRent.Amount,
             lease.MonthlyRent.Currency,

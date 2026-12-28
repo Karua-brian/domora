@@ -153,6 +153,9 @@ builder.Services.AddScoped<RegisterUnitHandler>();
 builder.Services.AddScoped<RegisterLeaseHandler>();
 
 builder.Services.AddScoped<EndLeaseHandler>();
+builder.Services.AddScoped<Domora.Application.Tenants.CreateTenantHandler>();
+builder.Services.AddScoped<Domora.Application.Tenants.ListTenantsHandler>();
+builder.Services.AddScoped<Domora.Application.Leasing.LeaseTenantHandlers>();
 
 builder.Services.AddScoped<IssueInvoiceHandler>();
 
@@ -183,6 +186,7 @@ builder.Services.AddScoped<IPropertyRepository, PropertyRepository>();
 builder.Services.AddScoped<IUnitRepository, UnitRepository>();
 
 builder.Services.AddScoped<ILeaseRepository, LeaseRepository>();
+builder.Services.AddScoped<Domora.Domain.Tenants.ITenantRepository, TenantRepository>();
 
 builder.Services.AddScoped<IInvoiceRepository, InvoiceRepository>();
 builder.Services.AddScoped<IInvoiceVoidRepository, InvoiceVoidRepository>();

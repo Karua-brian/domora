@@ -4,6 +4,7 @@ using Domora.Domain.Organizations;
 using Domora.Domain.Properties;
 using Domora.Domain.Units;
 using Domora.Domain.Users;
+using Domora.Domain.Tenants;
 using Microsoft.EntityFrameworkCore;
 
 namespace Domora.Infrastructure.Persistence;
@@ -25,6 +26,10 @@ public sealed class DomoraDbContext : DbContext
     public DbSet<Unit> Units => Set<Unit>();
 
     public DbSet<Lease> Leases => Set<Lease>();
+
+    public DbSet<Tenant> Tenants => Set<Tenant>();
+
+    public DbSet<LeaseTenant> LeaseTenants => Set<LeaseTenant>();
 
     public DbSet<Invoice> Invoices => Set<Invoice>();
 

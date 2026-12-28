@@ -73,7 +73,7 @@ public sealed class EndLeaseHandler
             return new EndLeaseResponse(
                 lease.Id,
                 lease.UnitId,
-                lease.TenantId,
+                lease.Tenants.Where(x => x.IsPrimaryBillingContact).OrderByDescending(x => x.StartDate).FirstOrDefault()?.TenantId ?? lease.TenantId,
                 lease.StartDate,
                 lease.EndDate!.Value,
                 lease.Status,

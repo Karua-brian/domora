@@ -179,6 +179,8 @@ namespace Domora.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid>("OrganizationId").HasColumnType("uuid");
+
                     b.Property<DateOnly?>("EndDate")
                         .HasColumnType("date");
 
@@ -201,11 +203,41 @@ namespace Domora.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasAlternateKey("OrganizationId", "Id").HasName("AK_Leases_OrganizationId_Id");
+
                     b.HasIndex("UnitId")
                         .IsUnique()
                         .HasFilter("\"Status\" = 'Active'");
 
                     b.ToTable("Leases", (string)null);
+                });
+
+            modelBuilder.Entity("Domora.Domain.Leasing.LeaseTenant", b =>
+                {
+                    b.Property<Guid>("OrganizationId").HasColumnType("uuid");
+                    b.Property<Guid>("LeaseId").HasColumnType("uuid");
+                    b.Property<Guid>("TenantId").HasColumnType("uuid");
+                    b.Property<DateOnly>("StartDate").HasColumnType("date");
+                    b.Property<DateOnly?>("EndDate").HasColumnType("date");
+                    b.Property<bool>("IsPrimaryBillingContact").HasColumnType("boolean");
+                    b.HasKey("OrganizationId", "LeaseId", "TenantId");
+                    b.HasIndex("OrganizationId", "LeaseId", "EndDate");
+                    b.HasIndex("OrganizationId", "TenantId");
+                    b.ToTable("LeaseTenants", (string)null);
+                });
+
+            modelBuilder.Entity("Domora.Domain.Tenants.Tenant", b =>
+                {
+                    b.Property<Guid>("OrganizationId").HasColumnType("uuid");
+                    b.Property<Guid>("Id").ValueGeneratedNever().HasColumnType("uuid");
+                    b.Property<string>("DisplayName").IsRequired().HasMaxLength(200).HasColumnType("character varying(200)");
+                    b.Property<string>("Email").HasMaxLength(320).HasColumnType("character varying(320)");
+                    b.Property<string>("PhoneNumber").HasMaxLength(40).HasColumnType("character varying(40)");
+                    b.Property<DateTime>("CreatedAtUtc").HasColumnType("timestamp with time zone");
+                    b.Property<DateTime?>("ArchivedAtUtc").HasColumnType("timestamp with time zone");
+                    b.HasKey("OrganizationId", "Id");
+                    b.HasIndex("OrganizationId", "ArchivedAtUtc");
+                    b.ToTable("Tenants", (string)null);
                 });
 
             modelBuilder.Entity("Domora.Domain.Organizations.Organization", b =>
@@ -562,6 +594,29 @@ namespace Domora.Infrastructure.Migrations
 
                     b.Navigation("MonthlyRent")
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Domora.Domain.Leasing.LeaseTenant", b =>
+                {
+                    b.HasOne("Domora.Domain.Leasing.Lease", null).WithMany("Tenants")
+                        .HasForeignKey("OrganizationId", "LeaseId")
+                        .HasPrincipalKey("OrganizationId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict).IsRequired();
+                    b.HasOne("Domora.Domain.Tenants.Tenant", null).WithMany()
+                        .HasForeignKey("OrganizationId", "TenantId")
+                        .OnDelete(DeleteBehavior.Restrict).IsRequired();
+                });
+
+            modelBuilder.Entity("Domora.Domain.Tenants.Tenant", b =>
+                {
+                    b.HasOne("Domora.Domain.Organizations.Organization", null).WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict).IsRequired();
+                });
+
+            modelBuilder.Entity("Domora.Domain.Leasing.Lease", b =>
+                {
+                    b.Navigation("Tenants").UsePropertyAccessMode(PropertyAccessMode.Field);
                 });
 
             modelBuilder.Entity("Domora.Domain.Organizations.OrganizationMembership", b =>

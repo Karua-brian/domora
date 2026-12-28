@@ -21,7 +21,10 @@ public sealed class FinancialVisibilityReadRepository(DomoraDbContext dbContext)
             where property.OrganizationId == organizationId
             select new
             {
-                InvoiceId = invoice.Id, invoice.LeaseId, lease.TenantId, UnitId = unit.Id,
+                InvoiceId = invoice.Id, invoice.LeaseId, TenantId = dbContext.LeaseTenants
+                    .Where(x => x.OrganizationId == organizationId && x.LeaseId == lease.Id && x.IsPrimaryBillingContact)
+                    .OrderByDescending(x => x.EndDate == null).ThenByDescending(x => x.StartDate)
+                    .Select(x => (Guid?)x.TenantId).FirstOrDefault() ?? lease.TenantId, UnitId = unit.Id,
                 unit.PropertyId, invoice.Amount.Amount, invoice.Amount.Currency,
                 invoice.DueDate, invoice.Status,
                 Allocated = (dbContext.PaymentAllocations.AsNoTracking()

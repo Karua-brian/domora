@@ -33,15 +33,10 @@ public sealed class LeaseController : ControllerBase
         RegisterLeaseRequest request,
         CancellationToken cancellationToken)
     {
-        var command = new RegisterLeaseCommand(
-            request.UnitId,
-            request.TenantId,
-            new Money(
-                request.MonthlyRent, 
-                request.Currency  
-            )
-
-        );
+        var money = new Money(request.MonthlyRent, request.Currency);
+        var command = request.TenantIds is null && request.TenantId != Guid.Empty
+            ? new RegisterLeaseCommand(request.UnitId, request.TenantId, money)
+            : new RegisterLeaseCommand(request.UnitId, request.TenantIds ?? [], request.PrimaryBillingContactId ?? Guid.Empty, money);
 
         var response = await _registerLeaseHandler
             .Handle(command, cancellationToken);

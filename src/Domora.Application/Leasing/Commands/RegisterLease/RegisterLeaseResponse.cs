@@ -8,6 +8,7 @@ public sealed record RegisterLeaseResponse
     Guid Id,
     Guid UnitId,
     Guid TenantId,
+    IReadOnlyList<Guid> TenantIds,
     DateOnly StartDate,
     decimal MonthlyRent,
     string Currency,
