@@ -104,6 +104,35 @@ public sealed class FinancialVisibilityQueriesTests
     }
 
     [Fact]
+    public async Task Lease_balance_read_requires_financial_authorization_and_uses_authenticated_organization()
+    {
+        var organization = new Mock<IOrganizationContext>();
+        organization.SetupGet(x => x.OrganizationId).Returns(OrganizationId);
+        var authorization = new Mock<IFinancialAuthorization>();
+        var transaction = new Mock<ITransaction>();
+        var unitOfWork = new Mock<IUnitOfWork>();
+        unitOfWork.Setup(x => x.BeginTransactionAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(transaction.Object);
+        var expected = new[]
+        {
+            new LeaseBalanceReadModel(Guid.NewGuid(),
+                [new LeaseCurrencyBalanceReadModel("KES", 150m)], null, [])
+        };
+        var repository = new Mock<IFinancialVisibilityReadRepository>();
+        repository.Setup(x => x.GetLeaseBalancesAsync(OrganizationId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(expected);
+        var dateProvider = new Mock<IOrganizationLocalDateProvider>();
+        var queries = new FinancialVisibilityQueries(organization.Object, authorization.Object,
+            unitOfWork.Object, repository.Object, dateProvider.Object);
+
+        Assert.Equal(expected, await queries.GetLeaseBalancesAsync(CancellationToken.None));
+        authorization.Verify(x => x.EnsureCanAsync(FinancialCapability.ViewFinancialRecords,
+            It.IsAny<CancellationToken>()), Times.Once);
+        repository.Verify(x => x.GetLeaseBalancesAsync(OrganizationId, It.IsAny<CancellationToken>()), Times.Once);
+        unitOfWork.Verify(x => x.BeginTransactionAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
     public async Task Tenant_balance_repository_call_is_scoped_to_authenticated_organization()
     {
         var organization = new Mock<IOrganizationContext>();

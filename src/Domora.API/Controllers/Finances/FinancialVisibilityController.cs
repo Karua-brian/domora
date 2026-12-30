@@ -19,6 +19,11 @@ public sealed class FinancialVisibilityController(FinancialVisibilityQueries que
         Ok(await queries.GetTenantBalancesAsync(cancellationToken));
 
     [RequireOrganizationAccess]
+    [HttpGet("lease-balances")]
+    public async Task<IActionResult> GetLeaseBalances(CancellationToken cancellationToken) =>
+        Ok(await queries.GetLeaseBalancesAsync(cancellationToken));
+
+    [RequireOrganizationAccess]
     [HttpGet("arrears")]
     public async Task<IActionResult> GetArrears(CancellationToken cancellationToken) =>
         Ok(await queries.GetArrearsAsync(cancellationToken));

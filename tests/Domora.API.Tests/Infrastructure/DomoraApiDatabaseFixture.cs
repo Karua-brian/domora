@@ -18,13 +18,7 @@ public sealed class DomoraApiDatabaseFixture : IAsyncLifetime
             );
 
         var connectionStringBuilder = new NpgsqlConnectionStringBuilder(connectionString);
-        if (!string.Equals(connectionStringBuilder.Database, "domora_test", StringComparison.Ordinal)
-            || !string.Equals(connectionStringBuilder.Host, "localhost", StringComparison.Ordinal)
-            || connectionStringBuilder.Port != 5432
-            || !string.Equals(connectionStringBuilder.Username, "domora_app", StringComparison.Ordinal))
-            throw new InvalidOperationException(
-                "API test database initialization may only use domora_app on localhost:5432/domora_test."
-            );
+        ApiTestDatabaseTarget.ValidateConnection(connectionStringBuilder);
 
         // Keep this session open for the entire migration operation. A session advisory lock
         // coordinates separate test processes as well as classes in this xUnit collection.

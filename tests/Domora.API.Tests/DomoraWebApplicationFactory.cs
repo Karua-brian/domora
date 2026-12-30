@@ -1,4 +1,5 @@
 using Domora.Infrastructure.Persistence;
+using Domora.API.Tests.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -55,13 +56,7 @@ public class DomoraWebApplicationFactory : WebApplicationFactory<Program>
                     "DomoraTest connection environment variable is not configured."
                 );
 
-            if (!string.Equals(
-                    new NpgsqlConnectionStringBuilder(connectionString).Database,
-                    "domora_test",
-                    StringComparison.Ordinal))
-                throw new InvalidOperationException(
-                    "API integration tests may only run against the dedicated domora_test database."
-                );
+            ApiTestDatabaseTarget.ValidateConnection(new NpgsqlConnectionStringBuilder(connectionString));
 
             services.AddDbContext<DomoraDbContext>(options =>
             {

@@ -12,9 +12,25 @@ public sealed record InvoiceBalanceReadModel(
 public sealed record TenantBalanceReadModel(
     Guid TenantId, string Currency, decimal OutstandingBalance);
 
+public sealed record LeaseCurrencyBalanceReadModel(
+    string Currency, decimal OutstandingAmount);
+
+public sealed record LeaseTenantAssociationReadModel(
+    Guid TenantId, string DisplayName, DateOnly StartDate);
+
+public sealed record LeaseBillingContactReadModel(
+    Guid TenantId, string DisplayName);
+
+public sealed record LeaseBalanceReadModel(
+    Guid LeaseId,
+    IReadOnlyList<LeaseCurrencyBalanceReadModel> Balances,
+    LeaseBillingContactReadModel? BillingContact,
+    IReadOnlyList<LeaseTenantAssociationReadModel> Tenants);
+
 public interface IFinancialVisibilityReadRepository
 {
     Task<IReadOnlyList<InvoiceBalanceReadModel>> GetInvoicesAsync(Guid organizationId, CancellationToken cancellationToken);
+    Task<IReadOnlyList<LeaseBalanceReadModel>> GetLeaseBalancesAsync(Guid organizationId, CancellationToken cancellationToken);
 }
 
 public interface IOrganizationLocalDateProvider

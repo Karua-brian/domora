@@ -58,4 +58,64 @@ public sealed class FinancialVisibilityReadRepository(DomoraDbContext dbContext)
             cancellations.GetValueOrDefault(row.InvoiceId)?.VoidedAtUtc,
             cancellations.GetValueOrDefault(row.InvoiceId)?.ReplacementInvoiceId)).ToList();
     }
+
+    public async Task<IReadOnlyList<LeaseBalanceReadModel>> GetLeaseBalancesAsync(
+        Guid organizationId,
+        CancellationToken cancellationToken)
+    {
+        var invoices = await GetInvoicesAsync(organizationId, cancellationToken);
+        var leases = await dbContext.Leases.AsNoTracking()
+            .Where(lease => lease.OrganizationId == organizationId)
+            .Select(lease => new { lease.Id, Currency = lease.MonthlyRent.Currency })
+            .ToListAsync(cancellationToken);
+        var tenantRows = await (
+            from association in dbContext.LeaseTenants.AsNoTracking()
+            join tenant in dbContext.Tenants.AsNoTracking()
+                on new { association.OrganizationId, association.TenantId }
+                equals new { tenant.OrganizationId, TenantId = tenant.Id }
+            where association.OrganizationId == organizationId
+                && tenant.OrganizationId == organizationId
+                && association.EndDate == null
+            select new
+            {
+                association.LeaseId,
+                association.TenantId,
+                tenant.DisplayName,
+                association.StartDate,
+                association.IsPrimaryBillingContact
+            }).ToListAsync(cancellationToken);
+
+        var invoicesByLease = invoices.GroupBy(x => x.LeaseId)
+            .ToDictionary(group => group.Key, group => group.ToArray());
+        var tenantsByLease = tenantRows.GroupBy(x => x.LeaseId)
+            .ToDictionary(group => group.Key, group => group
+                .OrderByDescending(x => x.IsPrimaryBillingContact)
+                .ThenBy(x => x.DisplayName)
+                .ThenBy(x => x.TenantId)
+                .ToArray());
+
+        return leases.OrderBy(lease => lease.Id).Select(lease =>
+        {
+            var leaseInvoices = invoicesByLease.GetValueOrDefault(lease.Id) ?? [];
+            var balances = leaseInvoices
+                .GroupBy(invoice => invoice.Currency)
+                .OrderBy(group => group.Key)
+                .Select(group => new LeaseCurrencyBalanceReadModel(
+                    group.Key, group.Sum(invoice => invoice.OutstandingBalance)))
+                .ToArray();
+            if (balances.Length == 0)
+                balances = [new LeaseCurrencyBalanceReadModel(lease.Currency, 0m)];
+
+            var associations = tenantsByLease.GetValueOrDefault(lease.Id) ?? [];
+            var tenants = associations.Select(association =>
+                new LeaseTenantAssociationReadModel(
+                    association.TenantId, association.DisplayName, association.StartDate)).ToArray();
+            var contact = associations.FirstOrDefault(association => association.IsPrimaryBillingContact);
+            var billingContact = contact is null
+                ? null
+                : new LeaseBillingContactReadModel(contact.TenantId, contact.DisplayName);
+
+            return new LeaseBalanceReadModel(lease.Id, balances, billingContact, tenants);
+        }).ToArray();
+    }
 }

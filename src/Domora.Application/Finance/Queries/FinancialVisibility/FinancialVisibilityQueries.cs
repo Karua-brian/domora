@@ -30,6 +30,14 @@ public sealed class FinancialVisibilityQueries(
             .OrderBy(x => x.TenantId).ThenBy(x => x.Currency).ToList();
     }
 
+    public async Task<IReadOnlyList<LeaseBalanceReadModel>> GetLeaseBalancesAsync(CancellationToken cancellationToken)
+    {
+        await authorization.EnsureCanAsync(FinancialCapability.ViewFinancialRecords, cancellationToken);
+        var organizationId = RequireOrganizationId();
+        await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
+        return await repository.GetLeaseBalancesAsync(organizationId, cancellationToken);
+    }
+
     public async Task<IReadOnlyList<InvoiceBalanceReadModel>> GetArrearsAsync(CancellationToken cancellationToken)
     {
         var organizationId = RequireOrganizationId();
