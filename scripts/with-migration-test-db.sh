@@ -32,6 +32,8 @@ if [[ "${1:-}" == "--self-test" ]]; then
 fi
 
 [[ $# -ge 1 ]] || fail "usage: scripts/with-migration-test-db.sh <test-command> [args...]"
+scenario="${DOMORA_TENANT_MIGRATION_SCENARIO:-}"
+[[ "$scenario" == up || "$scenario" == down ]] || fail "set DOMORA_TENANT_MIGRATION_SCENARIO explicitly to up or down"
 [[ -f "$ENV_FILE" && ! -L "$ENV_FILE" ]] || fail "safe test configuration is missing or unsafe"
 source "$ROOT_DIR/scripts/test-db-config.sh"
 verify_test_config_has_no_admin_settings "$ENV_FILE" || fail "test config includes administrative settings"
@@ -53,7 +55,7 @@ admin_psql() {
 }
 
 admin_state="$(admin_psql -At -F '|' -d "$MAINTENANCE_DB" -c \
-    "SELECT current_user,current_database(),inet_server_port(),(SELECT system_identifier::text FROM pg_control_system()),(SELECT rolcreatedb::text FROM pg_roles WHERE rolname='domora_test_admin'),(SELECT rolsuper::text FROM pg_roles WHERE rolname='domora_test_admin'),(SELECT rolcreatedb::text FROM pg_roles WHERE rolname='domora_app'),(SELECT rolsuper::text FROM pg_roles WHERE rolname='domora_app'),EXISTS(SELECT 1 FROM pg_database WHERE datname='Domora'),COALESCE((SELECT pg_get_userbyid(datdba) FROM pg_database WHERE datname='Domora'),'')")" || fail "admin identity query failed"
+    "SELECT current_user,current_database(),inet_server_port(),(SELECT system_identifier::text FROM pg_control_system()),(SELECT rolcreatedb::text FROM pg_roles WHERE rolname='domora_test_admin'),(SELECT rolsuper::text FROM pg_roles WHERE rolname='domora_test_admin'),(SELECT rolcreatedb::text FROM pg_roles WHERE rolname='domora_app'),(SELECT rolsuper::text FROM pg_roles WHERE rolname='domora_app'),EXISTS(SELECT 1 FROM pg_database WHERE datname='Domora')::text,COALESCE((SELECT pg_get_userbyid(datdba) FROM pg_database WHERE datname='Domora'),'')")" || fail "admin identity query failed"
 IFS='|' read -r live_role live_db live_port live_cluster admin_createdb admin_super app_createdb app_super prod_exists prod_owner <<< "$admin_state"
 [[ "$live_role" == "$ADMIN_ROLE" && "$live_db" == "$MAINTENANCE_DB" && "$live_port" == "$PORT" ]] || fail "admin identity is not the expected local maintenance connection"
 [[ "$live_cluster" == "$trusted_id" ]] || fail "server cluster identifier differs from the trusted local identifier"
@@ -113,7 +115,8 @@ app_connection=""
 for part in "${parts[@]}"; do
     key="${part%%=*}"
     value="${part#*=}"
-    if [[ "${key,,}" == database || "${key,,}" == 'initial catalog' ]]; then
+    key_lower="$(printf '%s' "$key" | tr '[:upper:]' '[:lower:]')"
+    if [[ "$key_lower" == database || "$key_lower" == 'initial catalog' ]]; then
         [[ "$found_database" == false ]] || fail "duplicate database key in app connection string"
         part="${key}=${db_name}"
         found_database=true
@@ -124,4 +127,5 @@ done
 [[ "$found_database" == true ]] || fail "app connection string has no database field"
 
 echo "Running isolated migration tests against a verified disposable database."
-env DomoraTest="$app_connection" ConnectionStrings__DomoraTest="$app_connection" "$@"
+env DomoraTest="$app_connection" ConnectionStrings__DomoraTest="$app_connection" \
+    DOMORA_TENANT_MIGRATION_DATABASE="$db_name" DOMORA_TENANT_MIGRATION_SCENARIO="$scenario" "$@"
