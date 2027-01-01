@@ -19,8 +19,22 @@ valid_name() {
     [[ "$1" =~ ^domora_migration_test_[0-9a-f]{32}$ ]]
 }
 
+valid_token() {
+    [[ "$1" =~ ^[0-9a-f]{32}$ ]]
+}
+
+hash_token() {
+    printf '%s' "$1" | LC_ALL=C shasum -a 256 | awk '{print $1}'
+}
+
 if [[ "${1:-}" == "--self-test" ]]; then
     valid_name "${PREFIX}0123456789abcdef0123456789abcdef" || exit 1
+    valid_token "0123456789abcdef0123456789abcdef" || exit 1
+    [[ "$(hash_token "0123456789abcdef0123456789abcdef")" == "3eb1bd439947eb762998e566ccc2e099c791118b2f40579cc4f7da2b5061b7f9" ]] || exit 1
+    if valid_token "0123456789ABCDEF0123456789ABCDEF"; then
+        echo "Provisioning token validation accepted a malformed token." >&2
+        exit 1
+    fi
     for rejected in domora_test Domora prod "${PREFIX}../../Domora" "${PREFIX}$(uuidgen 2>/dev/null || echo arbitrary)"; do
         if valid_name "$rejected"; then
             echo "Name validation accepted a protected or arbitrary name." >&2
@@ -68,10 +82,16 @@ app_maintenance="$(PGPASSWORD="$DOMORA_TEST_PASSWORD" psql -X -v ON_ERROR_STOP=1
 [[ "$app_maintenance" == "domora_app|postgres|5432" ]] || fail "app identity probe did not match"
 
 command -v uuidgen >/dev/null || fail "uuidgen is required for unique disposable database names"
+command -v shasum >/dev/null || fail "shasum is required to create provisioning markers"
 uuid="$(uuidgen | tr '[:upper:]-' '[:lower:]_')"
 uuid="${uuid//_/}"
 db_name="${PREFIX}${uuid}"
 valid_name "$db_name" || fail "generated database name failed its own validation"
+provisioning_token="$(uuidgen | tr '[:upper:]-' '[:lower:]_')"
+provisioning_token="${provisioning_token//_/}"
+valid_token "$provisioning_token" || fail "generated provisioning token failed its own validation"
+provisioning_marker_hash="$(hash_token "$provisioning_token")"
+[[ "$provisioning_marker_hash" =~ ^[0-9a-f]{64}$ ]] || fail "provisioning marker hash generation failed"
 if admin_psql -At -d "$MAINTENANCE_DB" -c "SELECT EXISTS(SELECT 1 FROM pg_database WHERE datname='$db_name')" | grep -qx t; then
     fail "generated database name already exists; refusing to reuse it"
 fi
@@ -102,6 +122,9 @@ env -u PGPASSWORD PGPASSFILE="$ADMIN_PASS_FILE" createdb --host="$HOST" --port="
 created=true
 admin_psql -d "$MAINTENANCE_DB" -c "GRANT CONNECT ON DATABASE \"$db_name\" TO $APP_ROLE" >/dev/null
 admin_psql -d "$db_name" -c "GRANT USAGE, CREATE ON SCHEMA public TO $APP_ROLE" >/dev/null || fail "could not grant app schema access"
+admin_psql -d "$db_name" -c \
+    "CREATE TABLE public.domora_migration_provisioning_marker (id integer PRIMARY KEY CHECK (id = 1), token_hash text NOT NULL CHECK (length(token_hash) = 64)); INSERT INTO public.domora_migration_provisioning_marker (id, token_hash) VALUES (1, '$provisioning_marker_hash'); GRANT SELECT ON TABLE public.domora_migration_provisioning_marker TO $APP_ROLE;" \
+    >/dev/null || fail "could not create disposable database provisioning marker"
 
 app_state="$(PGPASSWORD="$DOMORA_TEST_PASSWORD" psql -X -v ON_ERROR_STOP=1 -At \
     -h "$HOST" -p "$PORT" -U "$APP_ROLE" -d "$db_name" \
@@ -127,5 +150,6 @@ done
 [[ "$found_database" == true ]] || fail "app connection string has no database field"
 
 echo "Running isolated migration tests against a verified disposable database."
-env DomoraTest="$app_connection" ConnectionStrings__DomoraTest="$app_connection" \
-    DOMORA_TENANT_MIGRATION_DATABASE="$db_name" DOMORA_TENANT_MIGRATION_SCENARIO="$scenario" "$@"
+DomoraTest="$app_connection" ConnectionStrings__DomoraTest="$app_connection" \
+    DOMORA_TENANT_MIGRATION_DATABASE="$db_name" DOMORA_TENANT_MIGRATION_SCENARIO="$scenario" \
+    DOMORA_TENANT_MIGRATION_PROVISIONING_TOKEN="$provisioning_token" "$@"

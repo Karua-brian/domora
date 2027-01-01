@@ -18,39 +18,50 @@ public sealed class DomoraApiDatabaseFixture : IAsyncLifetime
             );
 
         var connectionStringBuilder = new NpgsqlConnectionStringBuilder(connectionString);
-        ApiTestDatabaseTarget.ValidateConnection(connectionStringBuilder);
+        var isDisposableDatabase = ApiTestDatabaseTarget.ValidateConnection(connectionStringBuilder);
+        var provisioningToken = Environment.GetEnvironmentVariable("DOMORA_TENANT_MIGRATION_PROVISIONING_TOKEN");
+        var markerHash = isDisposableDatabase
+            ? await ApiTestDatabaseTarget.ReadProvisioningMarkerHashAsync(connectionString)
+            : null;
 
-        // Keep this session open for the entire migration operation. A session advisory lock
-        // coordinates separate test processes as well as classes in this xUnit collection.
-        await using var lockConnection = new NpgsqlConnection(connectionString);
-        await lockConnection.OpenAsync();
-        await using (var acquireLock = new NpgsqlCommand(
-            "SELECT pg_advisory_lock(@namespace, @key)", lockConnection))
-        {
-            acquireLock.Parameters.AddWithValue("namespace", MigrationLockNamespace);
-            acquireLock.Parameters.AddWithValue("key", MigrationLockKey);
-            await acquireLock.ExecuteNonQueryAsync();
-        }
+        await ApiTestDatabaseTarget.RunAfterProvisioningValidationAsync(
+            isDisposableDatabase,
+            provisioningToken,
+            markerHash,
+            async () =>
+            {
+                // Keep this session open for the entire migration operation. A session advisory lock
+                // coordinates separate test processes as well as classes in this xUnit collection.
+                await using var lockConnection = new NpgsqlConnection(connectionString);
+                await lockConnection.OpenAsync();
+                await using (var acquireLock = new NpgsqlCommand(
+                    "SELECT pg_advisory_lock(@namespace, @key)", lockConnection))
+                {
+                    acquireLock.Parameters.AddWithValue("namespace", MigrationLockNamespace);
+                    acquireLock.Parameters.AddWithValue("key", MigrationLockKey);
+                    await acquireLock.ExecuteNonQueryAsync();
+                }
 
-        try
-        {
-            var options = new DbContextOptionsBuilder<DomoraDbContext>()
-                .UseNpgsql(connectionString)
-                .Options;
+                try
+                {
+                    var options = new DbContextOptionsBuilder<DomoraDbContext>()
+                        .UseNpgsql(connectionString)
+                        .Options;
 
-            await using var db = new DomoraDbContext(options);
-            await db.Database.MigrateAsync();
-        }
-        finally
-        {
-            // Explicit unlock documents the lock boundary. Disposing the connection also
-            // releases the session lock if this command fails.
-            await using var releaseLock = new NpgsqlCommand(
-                "SELECT pg_advisory_unlock(@namespace, @key)", lockConnection);
-            releaseLock.Parameters.AddWithValue("namespace", MigrationLockNamespace);
-            releaseLock.Parameters.AddWithValue("key", MigrationLockKey);
-            await releaseLock.ExecuteNonQueryAsync();
-        }
+                    await using var db = new DomoraDbContext(options);
+                    await db.Database.MigrateAsync();
+                }
+                finally
+                {
+                    // Explicit unlock documents the lock boundary. Disposing the connection also
+                    // releases the session lock if this command fails.
+                    await using var releaseLock = new NpgsqlCommand(
+                        "SELECT pg_advisory_unlock(@namespace, @key)", lockConnection);
+                    releaseLock.Parameters.AddWithValue("namespace", MigrationLockNamespace);
+                    releaseLock.Parameters.AddWithValue("key", MigrationLockKey);
+                    await releaseLock.ExecuteNonQueryAsync();
+                }
+            });
     }
 
     public Task DisposeAsync() => Task.CompletedTask;
