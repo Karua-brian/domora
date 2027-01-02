@@ -7,16 +7,16 @@ namespace Domora.Application.Finance.Queries.FinancialVisibility;
 
 public sealed class FinancialVisibilityQueries(
     IOrganizationContext organizationContext,
-    IFinancialAuthorization authorization,
+    IOrganizationAuthorization authorization,
     IUnitOfWork unitOfWork,
     IFinancialVisibilityReadRepository repository,
     IOrganizationLocalDateProvider localDateProvider)
 {
     public async Task<IReadOnlyList<InvoiceBalanceReadModel>> GetInvoicesAsync(CancellationToken cancellationToken)
     {
-        await authorization.EnsureCanAsync(FinancialCapability.ViewFinancialRecords, cancellationToken);
         var organizationId = RequireOrganizationId();
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
+        await authorization.EnsureCanAsync(FinancialCapability.ViewFinancialRecords, cancellationToken);
         return await repository.GetInvoicesAsync(organizationId, cancellationToken);
     }
 
@@ -32,9 +32,9 @@ public sealed class FinancialVisibilityQueries(
 
     public async Task<IReadOnlyList<LeaseBalanceReadModel>> GetLeaseBalancesAsync(CancellationToken cancellationToken)
     {
-        await authorization.EnsureCanAsync(FinancialCapability.ViewFinancialRecords, cancellationToken);
         var organizationId = RequireOrganizationId();
         await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
+        await authorization.EnsureCanAsync(FinancialCapability.ViewFinancialRecords, cancellationToken);
         return await repository.GetLeaseBalancesAsync(organizationId, cancellationToken);
     }
 

@@ -3,6 +3,7 @@ using Domora.Application.Common.Persistence;
 using Domora.Application.Organizations.Commands;
 using Domora.Domain.Common.Exceptions;
 using Domora.Domain.Organizations.Enums;
+using Domora.Application.Organizations;
 
 namespace Domora.Application.Organizations.Commands.RemoveOrganizationMember;
 
@@ -11,15 +12,18 @@ public sealed class RemoveOrganizationMemberHandler
     private readonly OwnershipMutationGuard _ownershipGuard;
     private readonly IOrganizationMembershipRepository _memberships;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly ManagerFinancialVisibilityGrantService _visibilityGrants;
 
     public RemoveOrganizationMemberHandler(
         OwnershipMutationGuard ownershipGuard,
         IOrganizationMembershipRepository memberships,
-        IUnitOfWork unitOfWork)
+        IUnitOfWork unitOfWork,
+        ManagerFinancialVisibilityGrantService visibilityGrants)
     {
         _ownershipGuard = ownershipGuard;
         _memberships = memberships;
         _unitOfWork = unitOfWork;
+        _visibilityGrants = visibilityGrants;
     }
 
     public async Task<RemoveOrganizationMemberResponse> Handle(
@@ -43,6 +47,8 @@ public sealed class RemoveOrganizationMemberHandler
         if (membership.Role == OrganizationRole.Owner)
             throw new ResourceConflictException(
                 "Ownership must be transferred before the Owner can be removed.");
+
+        await _visibilityGrants.RevokeIfActiveAsync(membership, ownership.ActorUserId, cancellationToken);
 
         await _memberships.RemoveAsync(membership, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

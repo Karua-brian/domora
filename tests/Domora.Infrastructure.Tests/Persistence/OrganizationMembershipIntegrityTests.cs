@@ -22,6 +22,24 @@ public sealed class OrganizationMembershipIntegrityTests
             .Options;
 
     [Fact]
+    public async Task Database_accepts_manager_role_without_changing_existing_owner_invariant()
+    {
+        await using var db = new DomoraDbContext(CreateOptions());
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        var (organization, _) = await AddOrganizationWithOwnerAsync(db);
+        var manager = NewUser();
+        await db.Users.AddAsync(manager);
+        var membership = OrganizationMembership.Create(manager.Id, organization.Id, OrganizationRole.Manager);
+        await db.OrganizationMemberships.AddAsync(membership);
+        await db.SaveChangesAsync();
+
+        Assert.Equal(OrganizationRole.Manager, (await db.OrganizationMemberships.SingleAsync(x => x.Id == membership.Id)).Role);
+        Assert.Single(await db.OrganizationMemberships.Where(x => x.OrganizationId == organization.Id &&
+            x.Role == OrganizationRole.Owner).ToListAsync());
+        await transaction.RollbackAsync();
+    }
+
+    [Fact]
     public async Task Database_rejects_unsupported_role_values()
     {
         await using var db = new DomoraDbContext(CreateOptions());

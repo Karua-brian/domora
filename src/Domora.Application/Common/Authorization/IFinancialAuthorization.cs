@@ -1,9 +1,4 @@
 namespace Domora.Application.Common.Authorization;
 
-public interface IFinancialAuthorization
-{
-    Task EnsureCanAsync(
-        FinancialCapability capability,
-        CancellationToken cancellationToken = default
-    );
-}
+/// <summary>Compatibility contract inherited by existing financial test doubles.</summary>
+public interface IFinancialAuthorization : IOrganizationAuthorization { }

@@ -17,7 +17,7 @@ public sealed class VoidPaymentHandler
     private readonly IPaymentVoidRepository _paymentVoidRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IUserContext _userContext;
-    private readonly IFinancialAuthorization _financialAuthorization;
+    private readonly IOrganizationAuthorization _financialAuthorization;
 
     public VoidPaymentHandler(
         IOrganizationContext organizationContext,
@@ -27,7 +27,7 @@ public sealed class VoidPaymentHandler
         IPaymentVoidRepository paymentVoidRepository,
         IUserContext userContext,
         IUnitOfWork unitOfWork,
-        IFinancialAuthorization financialAuthorization
+        IOrganizationAuthorization financialAuthorization
     )
     {
         _organizationContext = organizationContext;

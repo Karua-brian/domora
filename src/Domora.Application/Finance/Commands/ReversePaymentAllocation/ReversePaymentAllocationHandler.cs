@@ -12,7 +12,7 @@ namespace Domora.Application.Finance.Commands.ReversePaymentAllocation;
 public sealed class ReversePaymentAllocationHandler(
     IOrganizationContext organizationContext,
     IUserContext userContext,
-    IFinancialAuthorization authorization,
+    IOrganizationAuthorization authorization,
     IPaymentAllocationRepository allocations,
     IPaymentRepository payments,
     IInvoiceRepository invoices,

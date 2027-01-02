@@ -3,6 +3,7 @@ using Domora.Application.Common.Persistence;
 using Domora.Domain.Common.Exceptions;
 using Domora.Domain.Organizations.Enums;
 using Domora.Application.Organizations.Commands;
+using Domora.Application.Organizations;
 
 namespace Domora.Application.Organizations.Commands.TransferOwnership;
 
@@ -11,15 +12,18 @@ public sealed class TransferOwnershipHandler
     private readonly OwnershipMutationGuard _ownershipGuard;
     private readonly IOrganizationMembershipRepository _memberships;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly ManagerFinancialVisibilityGrantService _visibilityGrants;
 
     public TransferOwnershipHandler(
         OwnershipMutationGuard ownershipGuard,
         IOrganizationMembershipRepository memberships,
-        IUnitOfWork unitOfWork)
+        IUnitOfWork unitOfWork,
+        ManagerFinancialVisibilityGrantService visibilityGrants)
     {
         _ownershipGuard = ownershipGuard;
         _memberships = memberships;
         _unitOfWork = unitOfWork;
+        _visibilityGrants = visibilityGrants;
     }
 
     public async Task<TransferOwnershipResponse> Handle(
@@ -51,6 +55,9 @@ public sealed class TransferOwnershipHandler
         if (target.Role == OrganizationRole.Owner)
             throw new ResourceConflictException(
                 "The target is already the Owner.");
+
+        if (target.Role == OrganizationRole.Manager)
+            await _visibilityGrants.RevokeIfActiveAsync(target, actorUserId, cancellationToken);
 
         currentOwner.DemoteForOwnershipTransferTo(target);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

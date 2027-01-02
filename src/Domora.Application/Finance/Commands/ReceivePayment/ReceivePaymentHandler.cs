@@ -14,14 +14,14 @@ public sealed class ReceivePaymentHandler
     private readonly IPaymentRepository _paymentRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly ILogger<ReceivePaymentHandler> _logger;
-    private readonly IFinancialAuthorization _financialAuthorization;
+    private readonly IOrganizationAuthorization _financialAuthorization;
 
     public ReceivePaymentHandler(
         IOrganizationContext organizationContext,
         IPaymentRepository paymentRepository,
         IUnitOfWork unitOfWork,
         ILogger<ReceivePaymentHandler> logger,
-        IFinancialAuthorization financialAuthorization
+        IOrganizationAuthorization financialAuthorization
     )
     {
         _organizationContext = organizationContext;

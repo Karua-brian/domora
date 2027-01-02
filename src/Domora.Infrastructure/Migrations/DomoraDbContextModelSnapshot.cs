@@ -58,25 +58,48 @@ namespace Domora.Infrastructure.Migrations
                         .IsUnique()
                         .HasDatabaseName("UX_Invoices_LeaseId_Type_DueDate");
 
-                    b.ToTable("Invoices", (string)null);
+                    b.ToTable("Invoices");
                 });
 
             modelBuilder.Entity("Domora.Domain.Finance.InvoiceVoid", b =>
                 {
-                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uuid");
-                    b.Property<Guid>("ActorUserId").HasColumnType("uuid");
-                    b.Property<Guid>("InvoiceId").HasColumnType("uuid");
-                    b.Property<Guid>("OrganizationId").HasColumnType("uuid");
-                    b.Property<Guid?>("ReplacementInvoiceId").HasColumnType("uuid");
-                    b.Property<string>("Reason").IsRequired().HasMaxLength(2000).HasColumnType("character varying(2000)");
-                    b.Property<DateTimeOffset>("VoidedAtUtc").HasColumnType("timestamp with time zone");
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ActorUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("InvoiceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<Guid?>("ReplacementInvoiceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("VoidedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
                     b.HasKey("Id");
+
                     b.HasIndex("ActorUserId");
-                    b.HasIndex("OrganizationId", "InvoiceId").IsUnique()
+
+                    b.HasIndex("OrganizationId", "InvoiceId")
+                        .IsUnique()
                         .HasDatabaseName("UX_InvoiceVoids_OrganizationId_InvoiceId");
-                    b.HasIndex("OrganizationId", "ReplacementInvoiceId").IsUnique()
+
+                    b.HasIndex("OrganizationId", "ReplacementInvoiceId")
+                        .IsUnique()
                         .HasDatabaseName("UX_InvoiceVoids_OrganizationId_ReplacementInvoiceId")
                         .HasFilter("\"ReplacementInvoiceId\" IS NOT NULL");
+
                     b.ToTable("InvoiceVoids", (string)null);
                 });
 
@@ -114,7 +137,7 @@ namespace Domora.Infrastructure.Migrations
                         .IsUnique()
                         .HasDatabaseName("UX_Payments_OrganizationId_Reference");
 
-                    b.ToTable("Payments", (string)null);
+                    b.ToTable("Payments");
                 });
 
             modelBuilder.Entity("Domora.Domain.Finance.PaymentAllocation", b =>
@@ -141,36 +164,75 @@ namespace Domora.Infrastructure.Migrations
 
                     b.HasIndex("OrganizationId", "PaymentId");
 
-                    b.ToTable("PaymentAllocations", (string)null);
-                });
-
-            modelBuilder.Entity("Domora.Domain.Finance.PaymentVoid", b =>
-                {
-                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uuid");
-                    b.Property<Guid>("ActorUserId").HasColumnType("uuid");
-                    b.Property<Guid>("OrganizationId").HasColumnType("uuid");
-                    b.Property<Guid>("PaymentId").HasColumnType("uuid");
-                    b.Property<string>("Reason").IsRequired().HasMaxLength(2000).HasColumnType("character varying(2000)");
-                    b.Property<DateTimeOffset>("VoidedAtUtc").HasColumnType("timestamp with time zone");
-                    b.HasKey("Id");
-                    b.HasIndex("ActorUserId");
-                    b.HasIndex("OrganizationId", "PaymentId").IsUnique().HasDatabaseName("UX_PaymentVoids_OrganizationId_PaymentId");
-                    b.ToTable("PaymentVoids", (string)null);
+                    b.ToTable("PaymentAllocations");
                 });
 
             modelBuilder.Entity("Domora.Domain.Finance.PaymentAllocationReversal", b =>
                 {
-                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uuid");
-                    b.Property<Guid>("ActorUserId").HasColumnType("uuid");
-                    b.Property<Guid>("OrganizationId").HasColumnType("uuid");
-                    b.Property<Guid>("PaymentAllocationId").HasColumnType("uuid");
-                    b.Property<string>("Reason").IsRequired().HasMaxLength(2000).HasColumnType("character varying(2000)");
-                    b.Property<DateTimeOffset>("ReversedAtUtc").HasColumnType("timestamp with time zone");
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ActorUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PaymentAllocationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<DateTimeOffset>("ReversedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
                     b.HasKey("Id");
+
                     b.HasIndex("ActorUserId");
-                    b.HasIndex("OrganizationId", "PaymentAllocationId").IsUnique()
+
+                    b.HasIndex("OrganizationId", "PaymentAllocationId")
+                        .IsUnique()
                         .HasDatabaseName("UX_PaymentAllocationReversals_OrganizationId_PaymentAllocationId");
+
                     b.ToTable("PaymentAllocationReversals", (string)null);
+                });
+
+            modelBuilder.Entity("Domora.Domain.Finance.PaymentVoid", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ActorUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PaymentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<DateTimeOffset>("VoidedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorUserId");
+
+                    b.HasIndex("OrganizationId", "PaymentId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_PaymentVoids_OrganizationId_PaymentId");
+
+                    b.ToTable("PaymentVoids", (string)null);
                 });
 
             modelBuilder.Entity("Domora.Domain.Leasing.Lease", b =>
@@ -179,10 +241,11 @@ namespace Domora.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<Guid>("OrganizationId").HasColumnType("uuid");
-
                     b.Property<DateOnly?>("EndDate")
                         .HasColumnType("date");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
 
                     b.Property<DateOnly>("StartDate")
                         .HasColumnType("date");
@@ -203,41 +266,108 @@ namespace Domora.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasAlternateKey("OrganizationId", "Id").HasName("AK_Leases_OrganizationId_Id");
-
                     b.HasIndex("UnitId")
                         .IsUnique()
                         .HasFilter("\"Status\" = 'Active'");
 
-                    b.ToTable("Leases", (string)null);
+                    b.ToTable("Leases");
                 });
 
             modelBuilder.Entity("Domora.Domain.Leasing.LeaseTenant", b =>
                 {
-                    b.Property<Guid>("OrganizationId").HasColumnType("uuid");
-                    b.Property<Guid>("LeaseId").HasColumnType("uuid");
-                    b.Property<Guid>("TenantId").HasColumnType("uuid");
-                    b.Property<DateOnly>("StartDate").HasColumnType("date");
-                    b.Property<DateOnly?>("EndDate").HasColumnType("date");
-                    b.Property<bool>("IsPrimaryBillingContact").HasColumnType("boolean");
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("LeaseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly?>("EndDate")
+                        .HasColumnType("date");
+
+                    b.Property<bool>("IsPrimaryBillingContact")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date");
+
                     b.HasKey("OrganizationId", "LeaseId", "TenantId");
-                    b.HasIndex("OrganizationId", "LeaseId", "EndDate");
+
                     b.HasIndex("OrganizationId", "TenantId");
+
+                    b.HasIndex("OrganizationId", "LeaseId", "EndDate");
+
                     b.ToTable("LeaseTenants", (string)null);
                 });
 
-            modelBuilder.Entity("Domora.Domain.Tenants.Tenant", b =>
+            modelBuilder.Entity("Domora.Domain.Organizations.ManagerFinancialVisibilityGrant", b =>
                 {
-                    b.Property<Guid>("OrganizationId").HasColumnType("uuid");
-                    b.Property<Guid>("Id").ValueGeneratedNever().HasColumnType("uuid");
-                    b.Property<string>("DisplayName").IsRequired().HasMaxLength(200).HasColumnType("character varying(200)");
-                    b.Property<string>("Email").HasMaxLength(320).HasColumnType("character varying(320)");
-                    b.Property<string>("PhoneNumber").HasMaxLength(40).HasColumnType("character varying(40)");
-                    b.Property<DateTime>("CreatedAtUtc").HasColumnType("timestamp with time zone");
-                    b.Property<DateTime?>("ArchivedAtUtc").HasColumnType("timestamp with time zone");
-                    b.HasKey("OrganizationId", "Id");
-                    b.HasIndex("OrganizationId", "ArchivedAtUtc");
-                    b.ToTable("Tenants", (string)null);
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("GrantedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("GrantedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("MembershipId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GrantedByUserId");
+
+                    b.HasIndex("OrganizationId", "MembershipId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ManagerFinancialVisibilityGrants_OrganizationId_MembershipId");
+
+                    b.ToTable("ManagerFinancialVisibilityGrants", (string)null);
+                });
+
+            modelBuilder.Entity("Domora.Domain.Organizations.ManagerFinancialVisibilityGrantEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("ActorUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ManagerUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("MembershipId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("OccurredAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorUserId");
+
+                    b.HasIndex("ManagerUserId");
+
+                    b.HasIndex("OrganizationId", "MembershipId", "OccurredAtUtc");
+
+                    b.ToTable("ManagerFinancialVisibilityGrantEvents", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ManagerFinancialVisibilityGrantEvents_Action", "\"Action\" IN ('Granted', 'Revoked')");
+                        });
                 });
 
             modelBuilder.Entity("Domora.Domain.Organizations.Organization", b =>
@@ -257,7 +387,7 @@ namespace Domora.Infrastructure.Migrations
                         .IsUnique()
                         .HasDatabaseName("UX_Organizations_Name");
 
-                    b.ToTable("Organizations", (string)null);
+                    b.ToTable("Organizations");
                 });
 
             modelBuilder.Entity("Domora.Domain.Organizations.OrganizationMembership", b =>
@@ -278,20 +408,23 @@ namespace Domora.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasAlternateKey("OrganizationId", "Id")
+                        .HasName("AK_OrganizationMemberships_OrganizationId_Id");
+
                     b.HasIndex("OrganizationId")
                         .HasDatabaseName("IX_OrganizationMemberships_OrganizationId");
+
+                    b.HasIndex("UserId", "OrganizationId")
+                        .IsUnique();
 
                     b.HasIndex(new[] { "OrganizationId" }, "IX_OrganizationMemberships_OrganizationId_Owner")
                         .IsUnique()
                         .HasDatabaseName("IX_OrganizationMemberships_OrganizationId_Owner")
                         .HasFilter("\"Role\" = 'Owner'");
 
-                    b.HasIndex("UserId", "OrganizationId")
-                        .IsUnique();
-
                     b.ToTable("OrganizationMemberships", null, t =>
                         {
-                            t.HasCheckConstraint("CK_OrganizationMemberships_Role", "\"Role\" IN ('Owner', 'Member', 'Finance')");
+                            t.HasCheckConstraint("CK_OrganizationMemberships_Role", "\"Role\" IN ('Owner', 'Manager', 'Member', 'Finance')");
                         });
                 });
 
@@ -315,7 +448,41 @@ namespace Domora.Infrastructure.Migrations
                         .IsUnique()
                         .HasDatabaseName("UX_Properties_OrganizationId_Name");
 
-                    b.ToTable("Properties", (string)null);
+                    b.ToTable("Properties");
+                });
+
+            modelBuilder.Entity("Domora.Domain.Tenants.Tenant", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("ArchivedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)");
+
+                    b.Property<string>("PhoneNumber")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.HasKey("OrganizationId", "Id");
+
+                    b.HasIndex("OrganizationId", "ArchivedAtUtc");
+
+                    b.ToTable("Tenants", (string)null);
                 });
 
             modelBuilder.Entity("Domora.Domain.Units.Unit", b =>
@@ -349,7 +516,7 @@ namespace Domora.Infrastructure.Migrations
                         .IsUnique()
                         .HasDatabaseName("UX_Units_ProprtyId_Number");
 
-                    b.ToTable("Units", (string)null);
+                    b.ToTable("Units");
                 });
 
             modelBuilder.Entity("Domora.Domain.Users.User", b =>
@@ -402,7 +569,7 @@ namespace Domora.Infrastructure.Migrations
 
                             b1.HasKey("InvoiceId");
 
-                            b1.ToTable("Invoices", (string)null);
+                            b1.ToTable("Invoices");
 
                             b1.WithOwner()
                                 .HasForeignKey("InvoiceId");
@@ -410,6 +577,28 @@ namespace Domora.Infrastructure.Migrations
 
                     b.Navigation("Amount")
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Domora.Domain.Finance.InvoiceVoid", b =>
+                {
+                    b.HasOne("Domora.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("ActorUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domora.Domain.Finance.Invoice", null)
+                        .WithOne()
+                        .HasForeignKey("Domora.Domain.Finance.InvoiceVoid", "OrganizationId", "InvoiceId")
+                        .HasPrincipalKey("Domora.Domain.Finance.Invoice", "OrganizationId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domora.Domain.Finance.Invoice", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId", "ReplacementInvoiceId")
+                        .HasPrincipalKey("OrganizationId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Domora.Domain.Finance.Payment", b =>
@@ -432,7 +621,7 @@ namespace Domora.Infrastructure.Migrations
 
                             b1.HasKey("PaymentId");
 
-                            b1.ToTable("Payments", (string)null);
+                            b1.ToTable("Payments");
 
                             b1.WithOwner()
                                 .HasForeignKey("PaymentId");
@@ -456,7 +645,7 @@ namespace Domora.Infrastructure.Migrations
 
                             b1.HasKey("PaymentId");
 
-                            b1.ToTable("Payments", (string)null);
+                            b1.ToTable("Payments");
 
                             b1.WithOwner()
                                 .HasForeignKey("PaymentId");
@@ -503,7 +692,7 @@ namespace Domora.Infrastructure.Migrations
 
                             b1.HasKey("PaymentAllocationId");
 
-                            b1.ToTable("PaymentAllocations", (string)null);
+                            b1.ToTable("PaymentAllocations");
 
                             b1.WithOwner()
                                 .HasForeignKey("PaymentAllocationId");
@@ -513,51 +702,63 @@ namespace Domora.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Domora.Domain.Finance.PaymentAllocationReversal", b =>
+                {
+                    b.HasOne("Domora.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("ActorUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domora.Domain.Finance.PaymentAllocation", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId", "PaymentAllocationId")
+                        .HasPrincipalKey("OrganizationId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.OwnsOne("Domora.Domain.Common.Money", "Amount", b1 =>
+                        {
+                            b1.Property<Guid>("PaymentAllocationReversalId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<decimal>("Amount")
+                                .HasPrecision(18, 2)
+                                .HasColumnType("numeric(18,2)")
+                                .HasColumnName("Amount");
+
+                            b1.Property<string>("Currency")
+                                .IsRequired()
+                                .HasMaxLength(3)
+                                .HasColumnType("character varying(3)")
+                                .HasColumnName("Currency");
+
+                            b1.HasKey("PaymentAllocationReversalId");
+
+                            b1.ToTable("PaymentAllocationReversals");
+
+                            b1.WithOwner()
+                                .HasForeignKey("PaymentAllocationReversalId");
+                        });
+
+                    b.Navigation("Amount")
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Domora.Domain.Finance.PaymentVoid", b =>
                 {
                     b.HasOne("Domora.Domain.Users.User", null)
-                        .WithMany().HasForeignKey("ActorUserId")
-                        .OnDelete(DeleteBehavior.Restrict).IsRequired();
+                        .WithMany()
+                        .HasForeignKey("ActorUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("Domora.Domain.Finance.Payment", null)
-                        .WithOne().HasForeignKey("Domora.Domain.Finance.PaymentVoid", "OrganizationId", "PaymentId")
+                        .WithOne()
+                        .HasForeignKey("Domora.Domain.Finance.PaymentVoid", "OrganizationId", "PaymentId")
                         .HasPrincipalKey("Domora.Domain.Finance.Payment", "OrganizationId", "Id")
-                        .OnDelete(DeleteBehavior.Restrict).IsRequired();
-                });
-
-            modelBuilder.Entity("Domora.Domain.Finance.PaymentAllocationReversal", b =>
-                {
-                    b.HasOne("Domora.Domain.Finance.PaymentAllocation", null).WithMany()
-                        .HasForeignKey("OrganizationId", "PaymentAllocationId")
-                        .HasPrincipalKey("OrganizationId", "Id")
-                        .OnDelete(DeleteBehavior.Restrict).IsRequired();
-                    b.HasOne("Domora.Domain.Users.User", null).WithMany()
-                        .HasForeignKey("ActorUserId")
-                        .OnDelete(DeleteBehavior.Restrict).IsRequired();
-                    b.OwnsOne("Domora.Domain.Common.Money", "Amount", b1 =>
-                        {
-                            b1.Property<Guid>("PaymentAllocationReversalId").HasColumnType("uuid");
-                            b1.Property<decimal>("Amount").HasPrecision(18, 2).HasColumnType("numeric(18,2)").HasColumnName("Amount");
-                            b1.Property<string>("Currency").IsRequired().HasMaxLength(3).HasColumnType("character varying(3)").HasColumnName("Currency");
-                            b1.HasKey("PaymentAllocationReversalId");
-                            b1.ToTable("PaymentAllocationReversals", (string)null);
-                            b1.WithOwner().HasForeignKey("PaymentAllocationReversalId");
-                        });
-                    b.Navigation("Amount").IsRequired();
-                });
-
-            modelBuilder.Entity("Domora.Domain.Finance.InvoiceVoid", b =>
-                {
-                    b.HasOne("Domora.Domain.Finance.Invoice", null).WithOne()
-                        .HasForeignKey("Domora.Domain.Finance.InvoiceVoid", "OrganizationId", "InvoiceId")
-                        .HasPrincipalKey("Domora.Domain.Finance.Invoice", "OrganizationId", "Id")
-                        .OnDelete(DeleteBehavior.Restrict).IsRequired();
-                    b.HasOne("Domora.Domain.Finance.Invoice", null).WithMany()
-                        .HasForeignKey("OrganizationId", "ReplacementInvoiceId")
-                        .HasPrincipalKey("OrganizationId", "Id")
-                        .OnDelete(DeleteBehavior.Restrict);
-                    b.HasOne("Domora.Domain.Users.User", null).WithMany()
-                        .HasForeignKey("ActorUserId")
-                        .OnDelete(DeleteBehavior.Restrict).IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Domora.Domain.Leasing.Lease", b =>
@@ -586,7 +787,7 @@ namespace Domora.Infrastructure.Migrations
 
                             b1.HasKey("LeaseId");
 
-                            b1.ToTable("Leases", (string)null);
+                            b1.ToTable("Leases");
 
                             b1.WithOwner()
                                 .HasForeignKey("LeaseId");
@@ -598,25 +799,55 @@ namespace Domora.Infrastructure.Migrations
 
             modelBuilder.Entity("Domora.Domain.Leasing.LeaseTenant", b =>
                 {
-                    b.HasOne("Domora.Domain.Leasing.Lease", null).WithMany("Tenants")
+                    b.HasOne("Domora.Domain.Leasing.Lease", null)
+                        .WithMany("Tenants")
                         .HasForeignKey("OrganizationId", "LeaseId")
                         .HasPrincipalKey("OrganizationId", "Id")
-                        .OnDelete(DeleteBehavior.Restrict).IsRequired();
-                    b.HasOne("Domora.Domain.Tenants.Tenant", null).WithMany()
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domora.Domain.Tenants.Tenant", null)
+                        .WithMany()
                         .HasForeignKey("OrganizationId", "TenantId")
-                        .OnDelete(DeleteBehavior.Restrict).IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
-            modelBuilder.Entity("Domora.Domain.Tenants.Tenant", b =>
+            modelBuilder.Entity("Domora.Domain.Organizations.ManagerFinancialVisibilityGrant", b =>
                 {
-                    b.HasOne("Domora.Domain.Organizations.Organization", null).WithMany()
+                    b.HasOne("Domora.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("GrantedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domora.Domain.Organizations.OrganizationMembership", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId", "MembershipId")
+                        .HasPrincipalKey("OrganizationId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Domora.Domain.Organizations.ManagerFinancialVisibilityGrantEvent", b =>
+                {
+                    b.HasOne("Domora.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("ActorUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domora.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("ManagerUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domora.Domain.Organizations.Organization", null)
+                        .WithMany()
                         .HasForeignKey("OrganizationId")
-                        .OnDelete(DeleteBehavior.Restrict).IsRequired();
-                });
-
-            modelBuilder.Entity("Domora.Domain.Leasing.Lease", b =>
-                {
-                    b.Navigation("Tenants").UsePropertyAccessMode(PropertyAccessMode.Field);
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Domora.Domain.Organizations.OrganizationMembership", b =>
@@ -643,6 +874,15 @@ namespace Domora.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Domora.Domain.Tenants.Tenant", b =>
+                {
+                    b.HasOne("Domora.Domain.Organizations.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Domora.Domain.Units.Unit", b =>
                 {
                     b.HasOne("Domora.Domain.Properties.Property", null)
@@ -650,6 +890,11 @@ namespace Domora.Infrastructure.Migrations
                         .HasForeignKey("PropertyId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Domora.Domain.Leasing.Lease", b =>
+                {
+                    b.Navigation("Tenants");
                 });
 #pragma warning restore 612, 618
         }

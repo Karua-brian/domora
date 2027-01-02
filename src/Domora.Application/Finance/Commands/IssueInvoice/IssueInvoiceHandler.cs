@@ -13,14 +13,14 @@ public sealed class IssueInvoiceHandler
     private readonly IInvoiceRepository _invoiceRepository;
     private readonly ILeaseRepository _leaseRepository;
     private readonly IUnitOfWork _unitOfWork;
-    private readonly IFinancialAuthorization _financialAuthorization;
+    private readonly IOrganizationAuthorization _financialAuthorization;
 
     public IssueInvoiceHandler(
         IOrganizationContext organizationContext,
         IInvoiceRepository invoiceRepository,
         ILeaseRepository leaseRepository,
         IUnitOfWork unitOfWork,
-        IFinancialAuthorization financialAuthorization
+        IOrganizationAuthorization financialAuthorization
     )
     {
         _organizationContext = organizationContext;

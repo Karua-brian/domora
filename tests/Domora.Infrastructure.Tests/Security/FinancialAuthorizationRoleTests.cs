@@ -18,17 +18,21 @@ public sealed class FinancialAuthorizationRoleTests
 
     private sealed class UnknownRoleMembershipRepository : IOrganizationMembershipRepository
     {
-        private const string PersistedRole = "UnrecognizedRole";
+        private readonly OrganizationMembership _membership;
+
+        public UnknownRoleMembershipRepository(Guid userId, Guid organizationId)
+        {
+            _membership = OrganizationMembership.Create(userId, organizationId, OrganizationRole.Member);
+            typeof(OrganizationMembership).GetProperty(nameof(OrganizationMembership.Role))!
+                .SetValue(_membership, (OrganizationRole)999);
+        }
 
         public Task<bool> HasRoleAsync(
             Guid userId,
             Guid organizationId,
             OrganizationRole role,
             CancellationToken cancellationToken = default) =>
-            Task.FromResult(string.Equals(
-                PersistedRole,
-                role.ToString(),
-                StringComparison.Ordinal));
+            Task.FromResult(false);
 
         public Task AddAsync(OrganizationMembership membership, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
@@ -46,7 +50,7 @@ public sealed class FinancialAuthorizationRoleTests
             throw new NotSupportedException();
 
         public Task<OrganizationMembership?> GetByUserAsync(Guid userId, Guid organizationId, CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
+            Task.FromResult<OrganizationMembership?>(userId == _membership.UserId && organizationId == _membership.OrganizationId ? _membership : null);
     }
 
     [Fact]
@@ -55,14 +59,7 @@ public sealed class FinancialAuthorizationRoleTests
         var context = new TestContext(Guid.NewGuid()) { UserId = Guid.NewGuid() };
         // PostgreSQL now rejects this persisted role. Simulate the stored value here
         // to preserve coverage that unknown role text grants no financial capability.
-        var memberships = new UnknownRoleMembershipRepository();
-
-        Assert.False(await memberships.HasRoleAsync(
-            context.UserId, context.OrganizationId,
-            OrganizationRole.Owner, CancellationToken.None));
-        Assert.False(await memberships.HasRoleAsync(
-            context.UserId, context.OrganizationId,
-            OrganizationRole.Finance, CancellationToken.None));
+        var memberships = new UnknownRoleMembershipRepository(context.UserId, context.OrganizationId);
 
         var authorization = new FinancialAuthorization(context, context, memberships);
         await Assert.ThrowsAsync<ForbiddenException>(() =>

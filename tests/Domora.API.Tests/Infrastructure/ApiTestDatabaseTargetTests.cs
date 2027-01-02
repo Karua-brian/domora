@@ -11,6 +11,24 @@ public sealed class ApiTestDatabaseTargetTests
     }
 
     [Fact]
+    public async Task Standard_test_database_path_runs_without_a_provisioning_marker()
+    {
+        var actionInvoked = false;
+
+        await ApiTestDatabaseTarget.RunAfterProvisioningValidationAsync(
+            false,
+            null,
+            null,
+            () =>
+            {
+                actionInvoked = true;
+                return Task.CompletedTask;
+            });
+
+        Assert.True(actionInvoked);
+    }
+
+    [Fact]
     public void Allows_valid_wrapper_handoff_for_the_exact_generated_database_and_explicit_scenario()
     {
         const string databaseName = "domora_migration_test_0123456789abcdef0123456789abcdef";

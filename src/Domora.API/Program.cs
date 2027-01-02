@@ -122,7 +122,8 @@ builder.Services.AddScoped<IOrganizationContext, OrganizationContext>();
 
 builder.Services.AddScoped<IOrganizationAccess, OrganizationAccess>();
 
-builder.Services.AddScoped<IFinancialAuthorization, FinancialAuthorization>();
+builder.Services.AddScoped<IOrganizationAuthorization, FinancialAuthorization>();
+builder.Services.AddScoped<Domora.Application.Organizations.ManagerFinancialVisibilityGrantService>();
 
 // Interceptors
 builder.Services.AddScoped<OrganizationTransactionInterceptor>();
@@ -133,6 +134,7 @@ builder.Services.AddScoped<RegisterUserHandler>();
 builder.Services.AddScoped<RegisterOrganizationHandler>();
 
 builder.Services.AddScoped<TransferOwnershipHandler>();
+builder.Services.AddScoped<Domora.Application.Organizations.Commands.ManageManagerFinancialVisibility.ManageManagerFinancialVisibilityHandler>();
 
 builder.Services.AddScoped<OwnershipMutationGuard>();
 
@@ -178,6 +180,7 @@ builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IPasswordHasher, PasswordHasher>();
 
 builder.Services.AddScoped<IOrganizationMembershipRepository, OrganizationMembershipRepository>();
+builder.Services.AddScoped<IManagerFinancialVisibilityGrantRepository, ManagerFinancialVisibilityGrantRepository>();
 
 builder.Services.AddScoped<IOrganizationRepository, OrganizationRepository>();
 

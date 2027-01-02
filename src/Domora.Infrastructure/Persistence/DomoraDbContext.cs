@@ -18,6 +18,8 @@ public sealed class DomoraDbContext : DbContext
     public DbSet<User> Users => Set<User>();
 
     public DbSet<OrganizationMembership> OrganizationMemberships => Set<OrganizationMembership>();
+    public DbSet<ManagerFinancialVisibilityGrant> ManagerFinancialVisibilityGrants => Set<ManagerFinancialVisibilityGrant>();
+    public DbSet<ManagerFinancialVisibilityGrantEvent> ManagerFinancialVisibilityGrantEvents => Set<ManagerFinancialVisibilityGrantEvent>();
     
     public DbSet<Organization> Organizations => Set<Organization>();
 

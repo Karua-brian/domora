@@ -12,9 +12,11 @@ public sealed class OrganizationMembershipConfiguration : IEntityTypeConfigurati
         builder.ToTable("OrganizationMemberships", table =>
             table.HasCheckConstraint(
                 "CK_OrganizationMemberships_Role",
-                "\"Role\" IN ('Owner', 'Member', 'Finance')"));
+                "\"Role\" IN ('Owner', 'Manager', 'Member', 'Finance')"));
         
         builder.HasKey(m => m.Id);
+        builder.HasAlternateKey(m => new { m.OrganizationId, m.Id })
+            .HasName("AK_OrganizationMemberships_OrganizationId_Id");
 
         builder.Property(m => m.UserId)
             .IsRequired();

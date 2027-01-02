@@ -82,7 +82,7 @@ public sealed class OrganizationMembership
                 "The former Owner must be demoted before ownership is transferred."
             );
 
-        if (Role is not (OrganizationRole.Member or OrganizationRole.Finance))
+        if (Role is not (OrganizationRole.Member or OrganizationRole.Manager or OrganizationRole.Finance))
             throw new DomainValidationException(
                 "Only a non-Owner member can receive ownership."
             );
@@ -122,10 +122,8 @@ public sealed class OrganizationMembership
                 "The Owner role can only change through ownership transfer."
             );
 
-        if (role is not (OrganizationRole.Member or OrganizationRole.Finance))
-            throw new DomainValidationException(
-                "Membership role must be Member or Finance."
-            );
+        if (role is not (OrganizationRole.Member or OrganizationRole.Manager or OrganizationRole.Finance))
+            throw new DomainValidationException("Membership role must be Member, Manager or Finance.");
 
         Role = role;
     }

@@ -5,21 +5,24 @@ using Domora.Domain.Organizations.Enums;
 
 namespace Domora.Application.Common.Authorization;
 
-public sealed class FinancialAuthorization : IFinancialAuthorization
+public sealed class FinancialAuthorization : IOrganizationAuthorization
 {
     private readonly IUserContext _userContext;
     private readonly IOrganizationContext _organizationContext;
     private readonly IOrganizationMembershipRepository _memberships;
+    private readonly IManagerFinancialVisibilityGrantRepository? _visibilityGrants;
 
     public FinancialAuthorization(
         IUserContext userContext,
         IOrganizationContext organizationContext,
-        IOrganizationMembershipRepository memberships
+        IOrganizationMembershipRepository memberships,
+        IManagerFinancialVisibilityGrantRepository? visibilityGrants = null
     )
     {
         _userContext = userContext;
         _organizationContext = organizationContext;
         _memberships = memberships;
+        _visibilityGrants = visibilityGrants;
     }
 
     public async Task EnsureCanAsync(
@@ -44,11 +47,12 @@ public sealed class FinancialAuthorization : IFinancialAuthorization
         if (userId == Guid.Empty || organizationId == Guid.Empty)
             throw new ForbiddenException("Financial authorization is required.");
 
-        if (await _memberships.HasRoleAsync(
-                userId,
-                organizationId,
-                OrganizationRole.Owner,
-                cancellationToken))
+        var membership = await _memberships.GetByUserAsync(userId, organizationId, cancellationToken);
+        if (membership is null || membership.OrganizationId != organizationId || membership.UserId != userId ||
+            !Enum.IsDefined(membership.Role))
+            throw new ForbiddenException("You are not authorized to perform this financial operation.");
+
+        if (membership.Role == OrganizationRole.Owner)
             return;
 
         var financeRoleCanPerform = capability is FinancialCapability.ReceivePayments
@@ -56,12 +60,13 @@ public sealed class FinancialAuthorization : IFinancialAuthorization
             or FinancialCapability.IssueInvoices
             or FinancialCapability.ViewFinancialRecords;
 
-        if (financeRoleCanPerform &&
-            await _memberships.HasRoleAsync(
-                userId,
-                organizationId,
-                OrganizationRole.Finance,
-                cancellationToken))
+        if (membership.Role == OrganizationRole.Finance && financeRoleCanPerform)
+            return;
+
+        if (membership.Role == OrganizationRole.Manager &&
+            capability == FinancialCapability.ViewFinancialRecords &&
+            _visibilityGrants is not null &&
+            await _visibilityGrants.HasActiveGrantAsync(organizationId, membership.Id, cancellationToken))
             return;
 
         throw new ForbiddenException(

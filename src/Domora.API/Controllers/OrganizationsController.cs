@@ -5,6 +5,7 @@ using Domora.Application.Organizations.Commands.AddOrganizationMember;
 using Domora.Application.Organizations.Commands.ChangeOrganizationMemberRole;
 using Domora.Application.Organizations.Commands.RemoveOrganizationMember;
 using Domora.Application.Organizations.Commands.LeaveOrganization;
+using Domora.Application.Organizations.Commands.ManageManagerFinancialVisibility;
 using Domora.API.Organizations;
 using Domora.API.Common.Authorization;
 
@@ -20,6 +21,7 @@ public sealed class OrganizationsController : ControllerBase
     private readonly ChangeOrganizationMemberRoleHandler _changeMemberRoleHandler;
     private readonly RemoveOrganizationMemberHandler _removeMemberHandler;
     private readonly LeaveOrganizationHandler _leaveOrganizationHandler;
+    private readonly ManageManagerFinancialVisibilityHandler _managerFinancialVisibilityHandler;
 
     public OrganizationsController(
         RegisterOrganizationHandler handler,
@@ -27,7 +29,8 @@ public sealed class OrganizationsController : ControllerBase
         AddOrganizationMemberHandler addMemberHandler,
         ChangeOrganizationMemberRoleHandler changeMemberRoleHandler,
         RemoveOrganizationMemberHandler removeMemberHandler,
-        LeaveOrganizationHandler leaveOrganizationHandler
+        LeaveOrganizationHandler leaveOrganizationHandler,
+        ManageManagerFinancialVisibilityHandler managerFinancialVisibilityHandler
     )
     {
         _handler = handler;
@@ -36,6 +39,7 @@ public sealed class OrganizationsController : ControllerBase
         _changeMemberRoleHandler = changeMemberRoleHandler;
         _removeMemberHandler = removeMemberHandler;
         _leaveOrganizationHandler = leaveOrganizationHandler;
+        _managerFinancialVisibilityHandler = managerFinancialVisibilityHandler;
     }
 
     /// <summary>Creates an organization and makes the authenticated user its Owner.</summary>
@@ -134,5 +138,27 @@ public sealed class OrganizationsController : ControllerBase
             cancellationToken);
 
         return NoContent();
+    }
+
+    /// <summary>Grants a Manager access to financial records without granting financial mutation rights.</summary>
+    [RequireOrganizationAccess]
+    [HttpPost("memberships/{userId:guid}/financial-visibility")]
+    [ProducesResponseType(typeof(ManagerFinancialVisibilityResponse), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GrantManagerFinancialVisibility(
+        Guid userId, CancellationToken cancellationToken)
+    {
+        var response = await _managerFinancialVisibilityHandler.GrantAsync(userId, cancellationToken);
+        return Ok(response);
+    }
+
+    /// <summary>Revokes a Manager's financial-record visibility.</summary>
+    [RequireOrganizationAccess]
+    [HttpDelete("memberships/{userId:guid}/financial-visibility")]
+    [ProducesResponseType(typeof(ManagerFinancialVisibilityResponse), StatusCodes.Status200OK)]
+    public async Task<IActionResult> RevokeManagerFinancialVisibility(
+        Guid userId, CancellationToken cancellationToken)
+    {
+        var response = await _managerFinancialVisibilityHandler.RevokeAsync(userId, cancellationToken);
+        return Ok(response);
     }
 }

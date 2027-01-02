@@ -5,6 +5,7 @@ using Domora.Application.Organizations.Commands;
 using Domora.Application.Organizations.Commands.AddOrganizationMember;
 using Domora.Application.Organizations.Commands.ChangeOrganizationMemberRole;
 using Domora.Application.Organizations.Commands.RemoveOrganizationMember;
+using Domora.Application.Organizations;
 using Domora.Domain.Organizations;
 using Domora.Domain.Organizations.Enums;
 using Moq;
@@ -49,12 +50,14 @@ public sealed class OrganizationMembershipHandlerAuthorizationTests
             .ReturnsAsync(transaction.Object);
 
         var guard = new OwnershipMutationGuard(context, context, memberships.Object);
+        var grants = new ManagerFinancialVisibilityGrantService(
+            Mock.Of<IManagerFinancialVisibilityGrantRepository>());
         var addHandler = new AddOrganizationMemberHandler(
             guard, memberships.Object, users.Object, unitOfWork.Object);
         var changeHandler = new ChangeOrganizationMemberRoleHandler(
-            guard, memberships.Object, unitOfWork.Object);
+            guard, memberships.Object, unitOfWork.Object, grants);
         var removeHandler = new RemoveOrganizationMemberHandler(
-            guard, memberships.Object, unitOfWork.Object);
+            guard, memberships.Object, unitOfWork.Object, grants);
 
         await Assert.ThrowsAsync<ForbiddenException>(() => addHandler.Handle(
             new AddOrganizationMemberCommand(targetUser, OrganizationRole.Member),

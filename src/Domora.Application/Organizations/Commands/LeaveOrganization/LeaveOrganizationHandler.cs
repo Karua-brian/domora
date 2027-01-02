@@ -3,6 +3,7 @@ using Domora.Application.Common.Persistence;
 using Domora.Application.Organizations.Commands;
 using Domora.Domain.Common.Exceptions;
 using Domora.Domain.Organizations.Enums;
+using Domora.Application.Organizations;
 
 namespace Domora.Application.Organizations.Commands.LeaveOrganization;
 
@@ -11,15 +12,18 @@ public sealed class LeaveOrganizationHandler
     private readonly OwnershipMutationGuard _ownershipGuard;
     private readonly IOrganizationMembershipRepository _memberships;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly ManagerFinancialVisibilityGrantService _visibilityGrants;
 
     public LeaveOrganizationHandler(
         OwnershipMutationGuard ownershipGuard,
         IOrganizationMembershipRepository memberships,
-        IUnitOfWork unitOfWork)
+        IUnitOfWork unitOfWork,
+        ManagerFinancialVisibilityGrantService visibilityGrants)
     {
         _ownershipGuard = ownershipGuard;
         _memberships = memberships;
         _unitOfWork = unitOfWork;
+        _visibilityGrants = visibilityGrants;
     }
 
     public async Task<LeaveOrganizationResponse> Handle(
@@ -43,9 +47,11 @@ public sealed class LeaveOrganizationHandler
             throw new ResourceConflictException(
                 "Ownership must be transferred before the Owner can leave.");
 
-        if (membership.Role is not (OrganizationRole.Member or OrganizationRole.Finance))
+        if (membership.Role is not (OrganizationRole.Member or OrganizationRole.Manager or OrganizationRole.Finance))
             throw new ResourceConflictException(
                 "This membership cannot leave the organization.");
+
+        await _visibilityGrants.RevokeIfActiveAsync(membership, caller.ActorUserId, cancellationToken);
 
         await _memberships.RemoveAsync(membership, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

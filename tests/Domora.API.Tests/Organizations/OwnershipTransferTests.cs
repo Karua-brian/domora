@@ -32,6 +32,16 @@ public sealed class OwnershipTransferTests : IClassFixture<DomoraWebApplicationF
     }
 
     [Fact]
+    public async Task Manager_is_eligible_for_ownership_transfer()
+    {
+        var (organizationId, ownerId, targetId, _) = await SeedOrganizationAsync(OrganizationRole.Manager);
+        using var owner = CreateClient(ownerId, organizationId);
+
+        Assert.Equal(HttpStatusCode.OK, (await TransferAsync(owner, targetId)).StatusCode);
+        await AssertSingleOwnerAsync(organizationId, targetId, ownerId, OrganizationRole.Finance);
+    }
+
+    [Fact]
     public async Task Nonowner_cannot_transfer_and_nonmember_cannot_become_owner()
     {
         var (organizationId, ownerId, targetId, memberId) = await SeedOrganizationAsync();
@@ -69,7 +79,7 @@ public sealed class OwnershipTransferTests : IClassFixture<DomoraWebApplicationF
     }
 
     private async Task<(Guid OrganizationId, Guid OwnerId, Guid TargetId, Guid MemberId)>
-        SeedOrganizationAsync()
+        SeedOrganizationAsync(OrganizationRole targetRole = OrganizationRole.Finance)
     {
         await using var scope = _factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<DomoraDbContext>();
@@ -77,7 +87,7 @@ public sealed class OwnershipTransferTests : IClassFixture<DomoraWebApplicationF
         var target = await TestData.CreateUserAsync(db);
         var member = await TestData.CreateUserAsync(db);
         var organization = await TestData.CreateOrganizationAsync(db, owner.Id);
-        await TestData.AddMembershipAsync(db, target.Id, organization.Id, OrganizationRole.Finance);
+        await TestData.AddMembershipAsync(db, target.Id, organization.Id, targetRole);
         await TestData.AddMembershipAsync(db, member.Id, organization.Id, OrganizationRole.Member);
         return (organization.Id, owner.Id, target.Id, member.Id);
     }

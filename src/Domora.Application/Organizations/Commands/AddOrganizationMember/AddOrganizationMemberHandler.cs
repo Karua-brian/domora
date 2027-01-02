@@ -64,8 +64,8 @@ public sealed class AddOrganizationMemberHandler
 
     private static void ValidateRole(OrganizationRole role)
     {
-        if (role is not (OrganizationRole.Member or OrganizationRole.Finance))
+        if (role is not (OrganizationRole.Member or OrganizationRole.Manager or OrganizationRole.Finance))
             throw new DomainValidationException(
-                "New memberships must have the Member or Finance role.");
+                "New memberships must have the Member, Manager or Finance role.");
     }
 }

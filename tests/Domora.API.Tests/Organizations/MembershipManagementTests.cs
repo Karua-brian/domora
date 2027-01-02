@@ -21,13 +21,18 @@ public sealed class MembershipManagementTests : IClassFixture<DomoraWebApplicati
         var seeded = await SeedAsync();
         using var owner = CreateClient(seeded.OwnerId, seeded.OrganizationId);
 
-        var add = await AddMemberAsync(owner, seeded.NewUserId, OrganizationRole.Finance);
+        var add = await AddMemberAsync(owner, seeded.NewUserId, OrganizationRole.Manager);
         Assert.Equal(HttpStatusCode.OK, add.StatusCode);
-        await AssertRoleAsync(seeded.OrganizationId, seeded.NewUserId, OrganizationRole.Finance);
+        await AssertRoleAsync(seeded.OrganizationId, seeded.NewUserId, OrganizationRole.Manager);
 
         var addAsMember = await AddMemberAsync(owner, seeded.AdditionalUserId, OrganizationRole.Member);
         Assert.Equal(HttpStatusCode.OK, addAsMember.StatusCode);
         await AssertRoleAsync(seeded.OrganizationId, seeded.AdditionalUserId, OrganizationRole.Member);
+
+        var changeAdditionalToManager = await ChangeRoleAsync(
+            owner, seeded.AdditionalUserId, OrganizationRole.Manager);
+        Assert.Equal(HttpStatusCode.OK, changeAdditionalToManager.StatusCode);
+        await AssertRoleAsync(seeded.OrganizationId, seeded.AdditionalUserId, OrganizationRole.Manager);
 
         var changeToMember = await ChangeRoleAsync(
             owner, seeded.NewUserId, OrganizationRole.Member);
@@ -38,6 +43,11 @@ public sealed class MembershipManagementTests : IClassFixture<DomoraWebApplicati
             owner, seeded.NewUserId, OrganizationRole.Finance);
         Assert.Equal(HttpStatusCode.OK, changeToFinance.StatusCode);
         await AssertRoleAsync(seeded.OrganizationId, seeded.NewUserId, OrganizationRole.Finance);
+
+        var changeToManager = await ChangeRoleAsync(
+            owner, seeded.NewUserId, OrganizationRole.Manager);
+        Assert.Equal(HttpStatusCode.OK, changeToManager.StatusCode);
+        await AssertRoleAsync(seeded.OrganizationId, seeded.NewUserId, OrganizationRole.Manager);
     }
 
     [Fact]

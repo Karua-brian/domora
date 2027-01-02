@@ -17,7 +17,7 @@ public sealed class AllocatePaymentHandler
     private readonly IInvoiceRepository _invoiceRepository;
     private readonly IPaymentAllocationRepository _paymentAllocationRepository;
     private readonly IUnitOfWork _unitOfWork;
-    private readonly IFinancialAuthorization _financialAuthorization;
+    private readonly IOrganizationAuthorization _financialAuthorization;
     private readonly IOrganizationContext? _organizationContext;
 
     public AllocatePaymentHandler(
@@ -26,7 +26,7 @@ public sealed class AllocatePaymentHandler
         IInvoiceRepository invoiceRepository,
         IPaymentAllocationRepository paymentAllocationRepository,
         IUnitOfWork unitOfWork,
-        IFinancialAuthorization financialAuthorization,
+        IOrganizationAuthorization financialAuthorization,
         IOrganizationContext? organizationContext = null
     )
     {

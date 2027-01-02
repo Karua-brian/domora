@@ -12,7 +12,7 @@ namespace Domora.Application.Finance.Commands.VoidInvoice;
 public sealed class VoidInvoiceHandler(
     IOrganizationContext organizationContext,
     IUserContext userContext,
-    IFinancialAuthorization authorization,
+    IOrganizationAuthorization authorization,
     IInvoiceRepository invoices,
     IInvoiceVoidRepository invoiceVoids,
     IPaymentAllocationRepository allocations,
